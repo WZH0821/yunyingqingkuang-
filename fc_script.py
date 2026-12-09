@@ -3420,20 +3420,26 @@ if '市场权益' in data2_cache and not data2_cache['市场权益'].empty:
                     merged_df['公司权益（亿元）'] = merged_df['公司权益']
                     
                     merged_df = merged_df.sort_values('年月')
-                    chart_df = merged_df.tail(12).copy()
+                    
+                    # ===== 图1用24个月，图2用12个月 =====
+                    chart_df = merged_df.tail(12).copy()        # 给图2用（保持12个月）
+                    chart_df_24 = merged_df.tail(24).copy()     # 给图1用（24个月）
                     
                     chart_df['年月显示'] = chart_df['年月'].apply(
                         lambda x: f"{x[:4]}年{x[4:6]}月"
                     )
+                    chart_df_24['年月显示'] = chart_df_24['年月'].apply(
+                        lambda x: f"{x[:4]}年{x[4:6]}月"
+                    )
                     
                     # ============================================================
-                    # 图1: 市场权益（柱状图 + 趋势线）
+                    # 图1: 市场权益（柱状图 + 趋势线）—— 最近24个月
                     # ============================================================
-                    st.subheader("📈 市场权益趋势（最近12个月）")
+                    st.subheader("📈 市场权益趋势（最近24个月）")
                     
-                    # 准备市场权益数据
+                    # 准备市场权益数据（使用 chart_df_24）
                     market_data = []
-                    for _, row in chart_df.iterrows():
+                    for _, row in chart_df_24.iterrows():
                         if pd.notna(row['市场权益（百亿元）']):
                             market_data.append({
                                 '月份': row['年月显示'],
@@ -3442,7 +3448,7 @@ if '市场权益' in data2_cache and not data2_cache['市场权益'].empty:
                     
                     if market_data:
                         market_df = pd.DataFrame(market_data)
-                        month_order = chart_df['年月显示'].tolist()
+                        month_order = chart_df_24['年月显示'].tolist()
                         market_df['月份'] = pd.Categorical(market_df['月份'], categories=month_order, ordered=True)
                         market_df = market_df.sort_values('月份')
                         
@@ -3474,7 +3480,7 @@ if '市场权益' in data2_cache and not data2_cache['市场权益'].empty:
                             plot_bgcolor='#F8F9F9',
                             paper_bgcolor='white',
                             yaxis=dict(tickformat='.2f', title='市场权益（百亿元）'),
-                            xaxis=dict(title='月份'),
+                            xaxis=dict(title='月份', tickmode='auto', nticks=12),
                             legend=dict(
                                 orientation='h',
                                 yanchor='bottom',
@@ -3486,7 +3492,7 @@ if '市场权益' in data2_cache and not data2_cache['市场权益'].empty:
                         
                         fig1.update_traces(
                             texttemplate='%{y:.2f}',
-                            textfont=dict(size=11, color='black', family='Arial Black'),
+                            textfont=dict(size=9, color='black', family='Arial Black'),
                             textposition='outside',
                             selector=dict(type='bar')
                         )
@@ -3496,11 +3502,11 @@ if '市场权益' in data2_cache and not data2_cache['市场权益'].empty:
                         st.info("暂无市场权益数据")
                     
                     # ============================================================
-                    # 图2: 公司权益 vs 市场中位数（柱状图，无趋势线）
+                    # 图2: 公司权益 vs 市场中位数（柱状图，无趋势线）—— 保持最近12个月
                     # ============================================================
                     st.subheader("📊 公司权益 vs 市场中位数对比（最近12个月）")
                     
-                    # 准备公司权益和中位数数据
+                    # 准备公司权益和中位数数据（使用 chart_df，保持不变）
                     company_median_data = []
                     for _, row in chart_df.iterrows():
                         if pd.notna(row['公司权益（亿元）']):
@@ -3565,6 +3571,7 @@ if '市场权益' in data2_cache and not data2_cache['市场权益'].empty:
                         st.plotly_chart(fig2, use_container_width=True)
                     else:
                         st.info("暂无公司权益或市场中位数数据")
+                    
                     
 # ============================================================
                     # 详细数据表格
